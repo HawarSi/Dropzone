@@ -7,7 +7,7 @@ export async function GET(request) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: "PUBG API key is missing in server configuration." },
+        { error: "PUBG API key is missing." },
         { status: 500 }
       );
     }
@@ -18,49 +18,110 @@ export async function GET(request) {
 
     if (!name || !["psn", "xbox"].includes(platform)) {
       return NextResponse.json(
-        { error: "Please provide a valid player name and platform." },
+        { error: "Invalid player name or platform." },
         { status: 400 }
       );
     }
 
-    const url =
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/vnd.api+json",
+    };
+
+    const playerUrl =
       `https://api.pubg.com/shards/${platform}/players?filter[playerNames]=${encodeURIComponent(name)}`;
 
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/vnd.api+json",
-      },
+    const playerResponse = await fetch(playerUrl, {
+      headers,
       cache: "no-store",
     });
 
-    const data = await response.json();
+    const playerData = await playerResponse.json();
 
-    if (!response.ok) {
+    if (!playerResponse.ok) {
       return NextResponse.json(
-        { error: data.errors?.[0]?.detail || "PUBG API request failed." },
-        { status: response.status }
+        { error: playerData.errors?.[0]?.detail || "PUBG API error." },
+        { status: playerResponse.status }
       );
     }
 
-    const player = data.data?.[0];
+    const player = playerData.data?.[0];
 
     if (!player) {
       return NextResponse.json(
-        { error: "Player not found. Check the PUBG in-game name." },
+        { error: "Player not found." },
         { status: 404 }
       );
     }
+
+    const matchIds =
+      player.relationships?.matches?.data?.map((match) => match.id) || [];
+
+    const matches = [];
+
+    for (const matchId of matchIds.slice(0, 10)) {
+      const matchResponse = await fetch(
+        `https://api.pubg.com/shards/${platform}/matches/${matchId}`,
+        {
+          headers,
+          cache: "no-store",
+        }
+      );
+
+      if (!matchResponse.ok) continue;
+
+      const matchData = await matchResponse.json();
+
+      const participant = matchData.included?.find(
+        (item) =>
+          item.type === "participant" &&
+          item.attributes?.stats?.playerId === player.id
+      );
+
+      if (!participant) continue;
+
+      const stats = participant.attributes.stats;
+
+      matches.push({
+        matchId,
+        kills: stats.kills ?? 0,
+        damage: stats.damageDealt ?? 0,
+        winPlace: stats.winPlace ?? null,
+        gameMode: stats.gameMode ?? "Unknown",
+        timeSurvived: stats.timeSurvived ?? 0,
+      });
+    }
+
+    const totalKills = matches.reduce(
+      (sum, match) => sum + match.kills,
+      0
+    );
+
+    const totalDamage = matches.reduce(
+      (sum, match) => sum + match.damage,
+      0
+    );
+
+    const wins = matches.filter(
+      (match) => match.winPlace === 1
+    ).length;
 
     return NextResponse.json({
       name: player.attributes.name,
       accountId: player.id,
       platform,
-      matchCount: player.relationships?.matches?.data?.length || 0,
+      matchCount: matchIds.length,
+      analyzedMatches: matches.length,
+      totalKills,
+      totalDamage: Math.round(totalDamage),
+      wins,
+      matches,
     });
   } catch (error) {
+    console.error("PUBG API error:", error);
+
     return NextResponse.json(
-      { error: "Could not connect to PUBG API." },
+      { error: "Could not retrieve PUBG match data." },
       { status: 500 }
     );
   }
