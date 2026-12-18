@@ -3,15 +3,39 @@
 
 import { useState } from "react";
 
+const navigation = [
+  { id: "overview", icon: "◈", label: "Overview" },
+  { id: "profile", icon: "◎", label: "Player Profile" },
+  { id: "analytics", icon: "⌁", label: "Performance Analytics" },
+  { id: "matches", icon: "▤", label: "Match History" },
+  { id: "squad", icon: "⌘", label: "Squad Hub" },
+  { id: "leaderboards", icon: "♛", label: "Leaderboards" },
+  { id: "settings", icon: "⚙", label: "Settings" },
+];
+
+function StatCard({ label, value, detail, icon }) {
+  return (
+    <div className="dz-stat-card">
+      <div className="dz-stat-top">
+        <span>{label}</span>
+        <span className="dz-stat-icon">{icon}</span>
+      </div>
+      <div className="dz-stat-value">{value}</div>
+      <div className="dz-stat-detail">{detail}</div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [platform, setPlatform] = useState("xbox");
   const [name, setName] = useState("HAWAR1916");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [activePage, setActivePage] = useState("overview");
 
   async function searchPlayer(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     setLoading(true);
     setError("");
     setResult(null);
@@ -23,345 +47,389 @@ export default function Home() {
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || "Player lookup failed");
+
       setResult(data);
+      setActivePage("overview");
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Player lookup failed");
     } finally {
       setLoading(false);
     }
   }
 
-  const statCard = {
-    background: "#111a17",
-    border: "1px solid #263b30",
-    borderRadius: "10px",
-    padding: "20px",
-  };
+  const matches = result?.matches || [];
+  const analyzed = result?.analyzedMatches || 0;
+  const kills = result?.totalKills || 0;
+  const damage = Math.round(result?.totalDamage || 0);
+  const wins = result?.wins || 0;
+  const averageKills = analyzed ? (kills / analyzed).toFixed(1) : "0.0";
+  const maxKills = Math.max(1, ...matches.map((m) => Number(m.kills) || 0));
 
-  const statLabel = {
-    color: "#9aa99f",
-    fontSize: "11px",
-    letterSpacing: "1.5px",
-    marginBottom: "10px",
-  };
+  const formatNumber = (value) =>
+    Number(value || 0).toLocaleString("en-US");
 
-  const statValue = {
-    color: "#a3ff54",
-    fontSize: "30px",
-    fontWeight: "800",
-  };
+  function pageTitle() {
+    return navigation.find((item) => item.id === activePage)?.label || "Overview";
+  }
 
   return (
-    <main className="site-shell">
-      <nav className="topbar">
-        <a className="brand" href="#">
-          <span className="brand-icon">D</span>
-          <span>DROP<span className="green">ZONE</span></span>
+    <main className="dz-app">
+      <aside className="dz-sidebar">
+        <a className="dz-brand" href="#" onClick={() => setActivePage("overview")}>
+          <span className="dz-brand-icon">D</span>
+          <span>DROP<span>ZONE</span></span>
         </a>
 
-        <div className="nav-center">
-          <span className="nav-indicator" />
-          PUBG PLAYER INTELLIGENCE
-        </div>
+        <div className="dz-sidebar-label">MAIN MENU</div>
 
-        <div className="nav-right">
-          <span className="platform-label">CONSOLE EDITION</span>
-          <span className="nav-version">BETA</span>
-        </div>
-      </nav>
-
-      <section className="hero-section">
-        <div className="hero-copy">
-          <div className="eyebrow">
-            <span className="live-dot" />
-            THE ULTIMATE PUBG COMPANION
-          </div>
-
-          <h1>
-            OWN THE
-            <br />
-            <span>BATTLEGROUND.</span>
-          </h1>
-
-          <p className="hero-description">
-            Your performance. Your squad. Your next victory.
-            Get closer to the data behind every match.
-          </p>
-
-          <div className="hero-meta">
-            <span>01 / PLAYER INTELLIGENCE</span>
-            <span className="meta-line" />
-            <span>BUILT FOR CONSOLE PLAYERS</span>
-          </div>
-        </div>
-
-        <div className="hero-graphic" aria-hidden="true">
-          <div className="graphic-ring ring-one" />
-          <div className="graphic-ring ring-two" />
-          <div className="graphic-cross">+</div>
-          <div className="graphic-center">
-            <span className="graphic-d">D</span>
-            <span className="graphic-caption">DROPZONE</span>
-          </div>
-          <div className="graphic-coordinate coordinate-one">68° 32' N</div>
-          <div className="graphic-coordinate coordinate-two">BATTLEGROUND / 001</div>
-        </div>
-      </section>
-
-      <section className="lookup-section">
-        <div className="section-heading">
-          <div>
-            <div className="section-kicker">01 — PLAYER DATABASE</div>
-            <h2>Find your <span>player.</span></h2>
-          </div>
-          <div className="database-status">
-            <span className="live-dot" />
-            PLAYER SEARCH
-          </div>
-        </div>
-
-        <div className="lookup-card">
-          <div className="lookup-card-top">
-            <div>
-              <span className="card-index">DROPZONE / SEARCH TERMINAL</span>
-              <h3>Player lookup</h3>
-              <p>Enter a PUBG in-game name to retrieve the player profile.</p>
-            </div>
-            <div className="terminal-icon">⌕</div>
-          </div>
-
-          <form onSubmit={searchPlayer}>
-            <label htmlFor="player">PUBG IN-GAME NAME</label>
-            <input
-              id="player"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter player name..."
-              required
-            />
-
-            <div className="platform-heading">
-              <label>SELECT PLATFORM</label>
-              <span>SUPPORTED PLATFORMS</span>
-            </div>
-
-            <div className="platform-select">
-              <button
-                type="button"
-                className={platform === "psn" ? "platform-option selected" : "platform-option"}
-                onClick={() => setPlatform("psn")}
-              >
-                <span className="platform-symbol">PS</span>
-                <span>PLAYSTATION</span>
-                <span className="select-check">{platform === "psn" ? "✓" : ""}</span>
-              </button>
-
-              <button
-                type="button"
-                className={platform === "xbox" ? "platform-option selected" : "platform-option"}
-                onClick={() => setPlatform("xbox")}
-              >
-                <span className="platform-symbol">X</span>
-                <span>XBOX</span>
-                <span className="select-check">{platform === "xbox" ? "✓" : ""}</span>
-              </button>
-            </div>
-
-            <button className="search-button" disabled={loading || !name.trim()}>
-              <span>{loading ? "SEARCHING PLAYER..." : "SEARCH PLAYER"}</span>
-              <span className="button-arrow">↗</span>
+        <nav className="dz-navigation">
+          {navigation.map((item) => (
+            <button
+              key={item.id}
+              className={`dz-nav-item ${activePage === item.id ? "active" : ""}`}
+              onClick={() => setActivePage(item.id)}
+            >
+              <span className="dz-nav-icon">{item.icon}</span>
+              <span>{item.label}</span>
+              {activePage === item.id && <span className="dz-nav-active" />}
             </button>
-          </form>
+          ))}
+        </nav>
 
-          {error && <div className="notice error">{error}</div>}
+        <div className="dz-sidebar-bottom">
+          <div className="dz-status">
+            <span className="dz-live-dot" />
+            SYSTEM OPERATIONAL
+          </div>
+          <div className="dz-version">DROPZONE / BETA 2.0</div>
+        </div>
+      </aside>
 
-          {result && (
-            <div className="player-result">
-              <div className="result-heading">
+      <section className="dz-main">
+        <header className="dz-topbar">
+          <div>
+            <div className="dz-breadcrumb">DROPZONE <span>/</span> {pageTitle().toUpperCase()}</div>
+            <h1>{pageTitle()}</h1>
+          </div>
+
+          <div className="dz-topbar-right">
+            <div className="dz-console-badge">CONSOLE EDITION</div>
+            <div className="dz-user-badge">D</div>
+          </div>
+        </header>
+
+        <div className="dz-content">
+          {activePage === "overview" && (
+            <>
+              <section className="dz-welcome">
                 <div>
-                  <span className="section-kicker">PLAYER IDENTIFIED</span>
-                  <h3>{result.name}</h3>
-                </div>
-                <span className="result-platform">
-                  {result.platform.toUpperCase()}
-                </span>
-              </div>
-
-              <div className="result-data">
-                <div>
-                  <small>ACCOUNT ID</small>
-                  <strong className="account-id">{result.accountId}</strong>
-                </div>
-                <div>
-                  <small>TOTAL MATCH REFERENCES</small>
-                  <strong>{result.matchCount}</strong>
-                </div>
-              </div>
-
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                gap: "12px",
-                marginTop: "24px"
-              }}>
-                <div style={statCard}>
-                  <div style={statLabel}>TOTAL KILLS</div>
-                  <div style={statValue}>{result.totalKills ?? 0}</div>
-                </div>
-
-                <div style={statCard}>
-                  <div style={statLabel}>TOTAL DAMAGE</div>
-                  <div style={statValue}>
-                    {Number(result.totalDamage ?? 0).toLocaleString("en-US")}
+                  <div className="dz-eyebrow">
+                    <span className="dz-live-dot" />
+                    PLAYER INTELLIGENCE PLATFORM
                   </div>
+                  <h2>OWN THE <span>BATTLEGROUND.</span></h2>
+                  <p>
+                    Your performance. Your squad. Your next victory.
+                    Everything you need to understand your game.
+                  </p>
                 </div>
-
-                <div style={statCard}>
-                  <div style={statLabel}>WINS</div>
-                  <div style={statValue}>{result.wins ?? 0}</div>
-                </div>
-
-                <div style={statCard}>
-                  <div style={statLabel}>AVG KILLS / MATCH</div>
-                  <div style={statValue}>
-                    {result.analyzedMatches
-                      ? (result.totalKills / result.analyzedMatches).toFixed(1)
-                      : "0.0"}
+                <div className="dz-welcome-mark">
+                  <div className="dz-mark-ring">
+                    <span>D</span>
                   </div>
+                  <small>DROPZONE / 001</small>
                 </div>
-              </div>
+              </section>
 
-              <div style={{ marginTop: "32px" }}>
-                <div className="section-heading">
-                  <div>
-                    <div className="section-kicker">02 — PERFORMANCE HISTORY</div>
-                    <h2>Recent <span>matches.</span></h2>
+              {!result ? (
+                <section className="dz-empty">
+                  <div className="dz-section-heading">
+                    <div>
+                      <span className="dz-eyebrow">PLAYER DATABASE</span>
+                      <h2>Connect your <span>player profile.</span></h2>
+                    </div>
+                    <span className="dz-section-tag">01 / PLAYER LOOKUP</span>
                   </div>
-                  <div className="database-status">
-                    {result.analyzedMatches} ANALYZED
-                  </div>
-                </div>
+                  <p>Search your PUBG player name to load your performance dashboard.</p>
+                  <button className="dz-primary-button" onClick={() => setActivePage("profile")}>
+                    FIND YOUR PLAYER <span>↗</span>
+                  </button>
+                </section>
+              ) : (
+                <>
+                  <section className="dz-player-banner">
+                    <div>
+                      <span className="dz-eyebrow">ACTIVE PLAYER PROFILE</span>
+                      <h2>{result.name}</h2>
+                      <p>{result.platform.toUpperCase()} PLAYER · PUBG CONSOLE</p>
+                    </div>
+                    <button className="dz-outline-button" onClick={() => setActivePage("profile")}>
+                      CHANGE PLAYER ↗
+                    </button>
+                  </section>
 
-                <div style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                  marginTop: "18px"
-                }}>
-                  {(result.matches || []).map((match, index) => (
-                    <div
-                      key={match.matchId}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))",
-                        gap: "12px",
-                        alignItems: "center",
-                        padding: "16px",
-                        background: "#111a17",
-                        border: "1px solid #263b30",
-                        borderRadius: "8px"
-                      }}
-                    >
-                      <div>
-                        <small style={statLabel}>MATCH</small>
-                        <strong>#{index + 1}</strong>
+                  <section className="dz-stats-grid">
+                    <StatCard label="TOTAL KILLS" value={formatNumber(kills)} detail={`${analyzed} analyzed matches`} icon="✕" />
+                    <StatCard label="TOTAL DAMAGE" value={formatNumber(damage)} detail="Recent match damage" icon="◈" />
+                    <StatCard label="WINS" value={formatNumber(wins)} detail="Analyzed matches" icon="♛" />
+                    <StatCard label="AVG KILLS / MATCH" value={averageKills} detail="Recent match average" icon="↗" />
+                  </section>
+
+                  <section className="dz-dashboard-grid">
+                    <div className="dz-panel dz-performance">
+                      <div className="dz-panel-heading">
+                        <div>
+                          <span className="dz-eyebrow">PERFORMANCE DATA</span>
+                          <h3>Kill performance</h3>
+                        </div>
+                        <span className="dz-panel-tag">RECENT MATCHES</span>
                       </div>
 
-                      <div>
-                        <small style={statLabel}>KILLS</small>
-                        <strong style={{ color: "#a3ff54" }}>
-                          {match.kills}
-                        </strong>
-                      </div>
+                      {matches.length > 0 ? (
+                        <div className="dz-chart">
+                          {matches.slice(0, 10).reverse().map((match, index) => {
+                            const value = Number(match.kills) || 0;
+                            return (
+                              <div className="dz-chart-column" key={match.matchId || index}>
+                                <strong>{value}</strong>
+                                <div className="dz-chart-track">
+                                  <div
+                                    className="dz-chart-bar"
+                                    style={{ height: `${Math.max(5, (value / maxKills) * 100)}%` }}
+                                  />
+                                </div>
+                                <small>M{index + 1}</small>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="dz-no-data">No match data available.</div>
+                      )}
+                    </div>
 
-                      <div>
-                        <small style={statLabel}>DAMAGE</small>
-                        <strong>{Math.round(match.damage)}</strong>
+                    <div className="dz-panel dz-summary">
+                      <div className="dz-panel-heading">
+                        <div>
+                          <span className="dz-eyebrow">PLAYER REPORT</span>
+                          <h3>Performance summary</h3>
+                        </div>
                       </div>
-
-                      <div>
-                        <small style={statLabel}>PLACEMENT</small>
-                        <strong style={{
-                          color: match.winPlace === 1 ? "#a3ff54" : "inherit"
-                        }}>
-                          {match.winPlace === 1
-                            ? "WINNER"
-                            : match.winPlace
-                              ? `#${match.winPlace}`
-                              : "N/A"}
-                        </strong>
+                      <div className="dz-summary-row">
+                        <span>Matches analyzed</span>
+                        <strong>{analyzed}</strong>
                       </div>
-
-                      <div>
-                        <small style={statLabel}>SURVIVED</small>
-                        <strong>
-                          {Math.floor(match.timeSurvived / 60)} MIN
-                        </strong>
+                      <div className="dz-summary-row">
+                        <span>Average kills</span>
+                        <strong>{averageKills}</strong>
+                      </div>
+                      <div className="dz-summary-row">
+                        <span>Total wins</span>
+                        <strong className="dz-green">{wins}</strong>
+                      </div>
+                      <div className="dz-summary-row">
+                        <span>Match references</span>
+                        <strong>{result.matchCount || 0}</strong>
+                      </div>
+                      <div className="dz-summary-note">
+                        Statistics cover analyzed recent matches, not lifetime performance.
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </section>
 
-              <p className="result-note" style={{ marginTop: "20px" }}>
-                Statistics are based on {result.analyzedMatches} successfully
-                analyzed recent matches. These are not lifetime statistics.
-                Total match references: {result.matchCount}.
-              </p>
-            </div>
+                  <section className="dz-panel dz-recent">
+                    <div className="dz-panel-heading">
+                      <div>
+                        <span className="dz-eyebrow">BATTLE RECORD</span>
+                        <h3>Recent matches</h3>
+                      </div>
+                      <button className="dz-text-button" onClick={() => setActivePage("matches")}>
+                        VIEW ALL ↗
+                      </button>
+                    </div>
+                    <MatchTable matches={matches.slice(0, 5)} />
+                  </section>
+                </>
+              )}
+            </>
           )}
 
-          <div className="lookup-footnote">
-            <span>i</span>
-            Use the PUBG in-game name, which may differ from the console Gamertag.
-          </div>
+          {activePage === "profile" && (
+            <section className="dz-panel dz-lookup-panel">
+              <div className="dz-panel-heading">
+                <div>
+                  <span className="dz-eyebrow">PLAYER DATABASE / SEARCH TERMINAL</span>
+                  <h2>Find your <span>player.</span></h2>
+                  <p>Enter your PUBG in-game name to retrieve your player profile.</p>
+                </div>
+                <span className="dz-lookup-icon">⌕</span>
+              </div>
+
+              <form onSubmit={searchPlayer} className="dz-search-form">
+                <label htmlFor="player-name">PUBG IN-GAME NAME</label>
+                <input
+                  id="player-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter player name..."
+                  required
+                />
+
+                <label>SELECT PLATFORM</label>
+                <div className="dz-platforms">
+                  <button type="button" className={platform === "psn" ? "selected" : ""} onClick={() => setPlatform("psn")}>
+                    <strong>PS</strong> PLAYSTATION {platform === "psn" && <span>✓</span>}
+                  </button>
+                  <button type="button" className={platform === "xbox" ? "selected" : ""} onClick={() => setPlatform("xbox")}>
+                    <strong>X</strong> XBOX {platform === "xbox" && <span>✓</span>}
+                  </button>
+                </div>
+
+                <button className="dz-primary-button dz-search-submit" disabled={loading || !name.trim()}>
+                  {loading ? "SEARCHING PLAYER..." : "SEARCH PLAYER"}
+                  <span>↗</span>
+                </button>
+              </form>
+
+              {error && <div className="dz-error">{error}</div>}
+
+              {result && (
+                <div className="dz-profile-result">
+                  <div className="dz-profile-heading">
+                    <div>
+                      <span className="dz-eyebrow">PLAYER IDENTIFIED</span>
+                      <h3>{result.name}</h3>
+                    </div>
+                    <span className="dz-platform-label">{result.platform.toUpperCase()}</span>
+                  </div>
+                  <div className="dz-profile-info">
+                    <div><small>ACCOUNT ID</small><strong>{result.accountId}</strong></div>
+                    <div><small>MATCH REFERENCES</small><strong>{result.matchCount}</strong></div>
+                  </div>
+                  <p className="dz-data-note">Profile successfully retrieved from PUBG API.</p>
+                  <button className="dz-primary-button" onClick={() => setActivePage("overview")}>
+                    VIEW DASHBOARD <span>↗</span>
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {activePage === "analytics" && (
+            <>
+              <PageIntro title="Performance" accent="Analytics." description="Explore your recent match performance and combat statistics." />
+              {!result ? <EmptyMessage onClick={() => setActivePage("profile")} /> : (
+                <>
+                  <section className="dz-stats-grid">
+                    <StatCard label="TOTAL KILLS" value={formatNumber(kills)} detail={`${analyzed} analyzed matches`} icon="✕" />
+                    <StatCard label="TOTAL DAMAGE" value={formatNumber(damage)} detail="Recent match damage" icon="◈" />
+                    <StatCard label="WINS" value={wins} detail="Analyzed matches" icon="♛" />
+                    <StatCard label="AVG KILLS / MATCH" value={averageKills} detail="Recent match average" icon="↗" />
+                  </section>
+                  <section className="dz-panel dz-performance">
+                    <div className="dz-panel-heading"><div><span className="dz-eyebrow">COMBAT DATA</span><h3>Kills per match</h3></div></div>
+                    <div className="dz-chart">
+                      {matches.slice(0, 10).reverse().map((match, index) => (
+                        <div className="dz-chart-column" key={match.matchId || index}>
+                          <strong>{match.kills || 0}</strong>
+                          <div className="dz-chart-track"><div className="dz-chart-bar" style={{ height: `${Math.max(5, ((Number(match.kills) || 0) / maxKills) * 100)}%` }} /></div>
+                          <small>M{index + 1}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </>
+          )}
+
+          {activePage === "matches" && (
+            <>
+              <PageIntro title="Recent" accent="Matches." description="Review your analyzed PUBG match history." />
+              {!result ? <EmptyMessage onClick={() => setActivePage("profile")} /> : (
+                <section className="dz-panel dz-recent">
+                  <div className="dz-panel-heading">
+                    <div><span className="dz-eyebrow">BATTLE RECORD</span><h3>{analyzed} analyzed matches</h3></div>
+                  </div>
+                  <MatchTable matches={matches} />
+                  <p className="dz-data-note">Only successfully analyzed recent matches are shown. This is not lifetime history.</p>
+                </section>
+              )}
+            </>
+          )}
+
+          {activePage === "squad" && (
+            <PageIntro title="Squad" accent="Hub." description="Squad comparisons and team performance tools are planned for a future update." />
+          )}
+
+          {activePage === "leaderboards" && (
+            <PageIntro title="Global" accent="Leaderboards." description="Community rankings and player comparisons are planned for a future update." />
+          )}
+
+          {activePage === "settings" && (
+            <section className="dz-panel">
+              <PageIntro title="Platform" accent="Settings." description="Choose your console platform in Player Profile when searching for a player." />
+              <div className="dz-summary-row"><span>Current platform</span><strong>{platform.toUpperCase()}</strong></div>
+              <div className="dz-summary-row"><span>Dashboard version</span><strong>2.0 BETA</strong></div>
+              <div className="dz-summary-row"><span>Data source</span><strong>PUBG API</strong></div>
+            </section>
+          )}
+
+          <footer className="dz-footer">
+            <span>DROP<span className="dz-green">ZONE</span> / PLAYER INTELLIGENCE</span>
+            <span>UNOFFICIAL COMMUNITY COMPANION · NOT AFFILIATED WITH KRAFTON</span>
+            <span>© 2026 DROPZONE</span>
+          </footer>
         </div>
       </section>
-
-      <section className="features-section">
-        <div className="section-heading">
-          <div>
-            <div className="section-kicker">02 — YOUR ADVANTAGE</div>
-            <h2>More than just <span>stats.</span></h2>
-          </div>
-          <span className="coming-label">THE DROPZONE EXPERIENCE</span>
-        </div>
-
-        <div className="feature-grid">
-          <article className="feature-card">
-            <div className="feature-number">01</div>
-            <div className="feature-icon">↗</div>
-            <h3>PLAYER STATS</h3>
-            <p>Understand your performance and follow your progress.</p>
-            <span className="feature-footer">PLAYER INTELLIGENCE <span>↗</span></span>
-          </article>
-
-          <article className="feature-card featured">
-            <div className="feature-number">02</div>
-            <div className="feature-icon">⌘</div>
-            <h3>SQUAD HUB</h3>
-            <p>Bring your squad together and compare your team.</p>
-            <span className="feature-footer">SQUAD PERFORMANCE <span>↗</span></span>
-          </article>
-
-          <article className="feature-card">
-            <div className="feature-number">03</div>
-            <div className="feature-icon">◎</div>
-            <h3>MATCH INSIGHTS</h3>
-            <p>Explore match information and discover new insights.</p>
-            <span className="feature-footer">MATCH ANALYSIS <span>↗</span></span>
-          </article>
-        </div>
-      </section>
-
-      <footer className="site-footer">
-        <a className="brand footer-brand" href="#">
-          <span className="brand-icon">D</span>
-          <span>DROP<span className="green">ZONE</span></span>
-        </a>
-        <p>UNOFFICIAL COMMUNITY COMPANION. NOT AFFILIATED WITH KRAFTON.</p>
-        <span className="footer-copy">© 2026 DROPZONE</span>
-      </footer>
     </main>
+  );
+}
+
+function PageIntro({ title, accent, description }) {
+  return (
+    <div className="dz-page-intro">
+      <span className="dz-eyebrow">DROPZONE / PLAYER INTELLIGENCE</span>
+      <h2>{title} <span>{accent}</span></h2>
+      <p>{description}</p>
+    </div>
+  );
+}
+
+function EmptyMessage({ onClick }) {
+  return (
+    <div className="dz-empty">
+      <p>Search for a player to view this data.</p>
+      <button className="dz-primary-button" onClick={onClick}>FIND PLAYER ↗</button>
+    </div>
+  );
+}
+
+function MatchTable({ matches }) {
+  if (!matches.length) {
+    return <div className="dz-no-data">No analyzed matches available.</div>;
+  }
+
+  return (
+    <div className="dz-match-list">
+      <div className="dz-match-header">
+        <span>MATCH</span>
+        <span>KILLS</span>
+        <span>DAMAGE</span>
+        <span>PLACEMENT</span>
+        <span>SURVIVED</span>
+      </div>
+      {matches.map((match, index) => (
+        <div className="dz-match-row" key={match.matchId || index}>
+          <strong>#{index + 1}</strong>
+          <strong className="dz-green">{match.kills ?? 0}</strong>
+          <strong>{Math.round(match.damage || 0).toLocaleString("en-US")}</strong>
+          <strong className={match.winPlace === 1 ? "dz-green" : ""}>
+            {match.winPlace === 1 ? "WINNER" : match.winPlace ? `#${match.winPlace}` : "N/A"}
+          </strong>
+          <strong>{Math.floor((match.timeSurvived || 0) / 60)} MIN</strong>
+        </div>
+      ))}
+    </div>
   );
 }
