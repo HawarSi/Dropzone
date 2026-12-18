@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import SeasonCenter from "./SeasonCenter";
 
 const navigation = [
   { id: "overview", icon: "◈", label: "Overview" },
