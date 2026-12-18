@@ -1,12 +1,14 @@
 
 "use client";
 
+import { useState } from "react";
 import SeasonCenter from "./SeasonCenter";
 
 const navigation = [
   { id: "overview", icon: "◈", label: "Overview" },
   { id: "profile", icon: "◎", label: "Player Profile" },
   { id: "analytics", icon: "⌁", label: "Performance Analytics" },
+  { id: "seasons", icon: "◷", label: "Season Center" },
   { id: "matches", icon: "▤", label: "Match History" },
   { id: "squad", icon: "⌘", label: "Squad Hub" },
   { id: "leaderboards", icon: "♛", label: "Leaderboards" },
@@ -451,6 +453,20 @@ export default function Home() {
                   </section>
                 </>
               )}
+            </>
+          )}
+
+          {activePage === "seasons" && (
+            <>
+              <PageIntro
+                title="Season"
+                accent="Center."
+                description="Explore your PUBG standard season statistics."
+              />
+              <SeasonCenter
+                name={result?.name || ""}
+                platform={platform}
+              />
             </>
           )}
 
