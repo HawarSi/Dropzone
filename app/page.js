@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export default function Home() {
   const [platform, setPlatform] = useState("xbox");
-  const [name, setName] = useState("Hawar1916");
+  const [name, setName] = useState("HAWAR1916");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,6 +30,26 @@ export default function Home() {
       setLoading(false);
     }
   }
+
+  const statCard = {
+    background: "#111a17",
+    border: "1px solid #263b30",
+    borderRadius: "10px",
+    padding: "20px",
+  };
+
+  const statLabel = {
+    color: "#9aa99f",
+    fontSize: "11px",
+    letterSpacing: "1.5px",
+    marginBottom: "10px",
+  };
+
+  const statValue = {
+    color: "#a3ff54",
+    fontSize: "30px",
+    fontWeight: "800",
+  };
 
   return (
     <main className="site-shell">
@@ -162,7 +182,9 @@ export default function Home() {
                   <span className="section-kicker">PLAYER IDENTIFIED</span>
                   <h3>{result.name}</h3>
                 </div>
-                <span className="result-platform">{result.platform.toUpperCase()}</span>
+                <span className="result-platform">
+                  {result.platform.toUpperCase()}
+                </span>
               </div>
 
               <div className="result-data">
@@ -171,14 +193,120 @@ export default function Home() {
                   <strong className="account-id">{result.accountId}</strong>
                 </div>
                 <div>
-                  <small>MATCH REFERENCES</small>
+                  <small>TOTAL MATCH REFERENCES</small>
                   <strong>{result.matchCount}</strong>
                 </div>
               </div>
 
-              <p className="result-note">
-                Profile retrieved from the PUBG Game Data API.
-                Match references are not lifetime statistics.
+              <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+                gap: "12px",
+                marginTop: "24px"
+              }}>
+                <div style={statCard}>
+                  <div style={statLabel}>TOTAL KILLS</div>
+                  <div style={statValue}>{result.totalKills ?? 0}</div>
+                </div>
+
+                <div style={statCard}>
+                  <div style={statLabel}>TOTAL DAMAGE</div>
+                  <div style={statValue}>
+                    {Number(result.totalDamage ?? 0).toLocaleString("en-US")}
+                  </div>
+                </div>
+
+                <div style={statCard}>
+                  <div style={statLabel}>WINS</div>
+                  <div style={statValue}>{result.wins ?? 0}</div>
+                </div>
+
+                <div style={statCard}>
+                  <div style={statLabel}>AVG KILLS / MATCH</div>
+                  <div style={statValue}>
+                    {result.analyzedMatches
+                      ? (result.totalKills / result.analyzedMatches).toFixed(1)
+                      : "0.0"}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: "32px" }}>
+                <div className="section-heading">
+                  <div>
+                    <div className="section-kicker">02 — PERFORMANCE HISTORY</div>
+                    <h2>Recent <span>matches.</span></h2>
+                  </div>
+                  <div className="database-status">
+                    {result.analyzedMatches} ANALYZED
+                  </div>
+                </div>
+
+                <div style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                  marginTop: "18px"
+                }}>
+                  {(result.matches || []).map((match, index) => (
+                    <div
+                      key={match.matchId}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))",
+                        gap: "12px",
+                        alignItems: "center",
+                        padding: "16px",
+                        background: "#111a17",
+                        border: "1px solid #263b30",
+                        borderRadius: "8px"
+                      }}
+                    >
+                      <div>
+                        <small style={statLabel}>MATCH</small>
+                        <strong>#{index + 1}</strong>
+                      </div>
+
+                      <div>
+                        <small style={statLabel}>KILLS</small>
+                        <strong style={{ color: "#a3ff54" }}>
+                          {match.kills}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small style={statLabel}>DAMAGE</small>
+                        <strong>{Math.round(match.damage)}</strong>
+                      </div>
+
+                      <div>
+                        <small style={statLabel}>PLACEMENT</small>
+                        <strong style={{
+                          color: match.winPlace === 1 ? "#a3ff54" : "inherit"
+                        }}>
+                          {match.winPlace === 1
+                            ? "WINNER"
+                            : match.winPlace
+                              ? `#${match.winPlace}`
+                              : "N/A"}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small style={statLabel}>SURVIVED</small>
+                        <strong>
+                          {Math.floor(match.timeSurvived / 60)} MIN
+                        </strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="result-note" style={{ marginTop: "20px" }}>
+                Statistics are based on {result.analyzedMatches} successfully
+                analyzed recent matches. These are not lifetime statistics.
+                Total match references: {result.matchCount}.
               </p>
             </div>
           )}
