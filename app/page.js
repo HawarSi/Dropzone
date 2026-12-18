@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import SeasonCenter from "./SeasonCenter";
+import SquadHub from "./SquadHub";
 
 const navigation = [
   { id: "overview", icon: "◈", label: "Overview" },
@@ -458,15 +459,8 @@ export default function Home() {
 
           {activePage === "seasons" && (
             <>
-              <PageIntro
-                title="Season"
-                accent="Center."
-                description="Explore your PUBG standard season statistics."
-              />
-              <SeasonCenter
-                name={result?.name || ""}
-                platform={platform}
-              />
+              <PageIntro title="Season" accent="Center." description="Explore your PUBG standard season statistics." />
+              <SeasonCenter name={result?.name || ""} platform={platform} />
             </>
           )}
 
@@ -490,7 +484,14 @@ export default function Home() {
           )}
 
           {activePage === "squad" && (
-            <PageIntro title="Squad" accent="Hub." description="Squad comparisons and team performance tools are planned for a future update." />
+            <>
+              <PageIntro
+                title="Squad"
+                accent="Hub."
+                description="Analyze your squad and compare player performance."
+              />
+              <SquadHub />
+            </>
           )}
 
           {activePage === "leaderboards" && (
