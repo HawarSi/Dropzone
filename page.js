@@ -1,11 +1,12 @@
- "use client";
+ 
+"use client";
 
 import { useState } from "react";
 
 export default function Home() {
+  const [name, setName] = useState("HAWAR1916");
   const [platform, setPlatform] = useState("xbox");
-  const [name, setName] = useState("Hawar1916");
-  const [result, setResult] = useState(null);
+  const [player, setPlayer] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -13,12 +14,20 @@ export default function Home() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    setResult(null);
+    setPlayer(null);
+
     try {
-      const res = await fetch(`/api/pubg/player?name=${encodeURIComponent(name)}&platform=${platform}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Player lookup failed");
-      setResult(data);
+      const response = await fetch(
+        `/api/pubg/player?name=${encodeURIComponent(name)}&platform=${platform}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not find player.");
+      }
+
+      setPlayer(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -27,54 +36,123 @@ export default function Home() {
   }
 
   return (
-    <main className="shell">
-      <nav className="nav">
-        <div className="brand"><span className="mark">⌖</span><span>DROPZONE</span></div>
-        <span className="nav-tag">PUBG COMPANION</span>
-      </nav>
+    <main className="container">
+      <header className="header">
+        <div className="logo">DROP<span>ZONE</span></div>
+        <div className="status">● PUBG LIVE STATS</div>
+      </header>
 
       <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> PLAYER INTELLIGENCE</div>
-        <h1>Your stats.<br /><em>Your squad.</em></h1>
-        <p className="intro">Track your performance, find your edge, and bring your squad together.</p>
-      </section>
+        <p className="eyebrow">YOUR PUBG PERFORMANCE HUB</p>
+        <h1>OWN THE<br /><span>BATTLEGROUND.</span></h1>
+        <p className="subtitle">
+          Track your performance. Analyze your matches.
+          Become a better player.
+        </p>
 
-      <section className="panel">
-        <div className="panel-head">
-          <div><div className="eyebrow">PLAYER LOOKUP</div><h2>Find a player</h2></div>
-          <span className="live-tag">API CONNECTOR</span>
-        </div>
-        <form onSubmit={searchPlayer}>
-          <label htmlFor="player">PUBG in-game name</label>
-          <input id="player" value={name} onChange={e => setName(e.target.value)} placeholder="Enter PUBG username" required />
-          <label>Platform</label>
-          <div className="platforms">
-            <button type="button" className={platform === "psn" ? "choice active" : "choice"} onClick={() => setPlatform("psn")}>PlayStation</button>
-            <button type="button" className={platform === "xbox" ? "choice active" : "choice"} onClick={() => setPlatform("xbox")}>Xbox</button>
-          </div>
-          <button className="submit" disabled={loading || !name.trim()}>{loading ? "Searching…" : "Search player  ↗"}</button>
+        <form className="search-form" onSubmit={searchPlayer}>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Enter PUBG username"
+            required
+          />
+
+          <select
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value)}
+          >
+            <option value="xbox">Xbox</option>
+            <option value="psn">PlayStation</option>
+          </select>
+
+          <button type="submit" disabled={loading}>
+            {loading ? "SEARCHING..." : "SEARCH PLAYER"}
+          </button>
         </form>
 
-        {error && <div className="notice error">{error}</div>}
-        {result && (
-          <div className="result">
-            <div className="result-top"><div><div className="eyebrow">PLAYER FOUND</div><h3>{result.name}</h3></div><span className="live-tag">{result.platform.toUpperCase()}</span></div>
-            <div className="result-grid">
-              <div><small>ACCOUNT ID</small><strong className="account">{result.accountId}</strong></div>
-              <div><small>RECENT MATCH REFERENCES</small><strong>{result.matchCount}</strong></div>
-            </div>
-            <p className="muted">Player profile retrieved from the official PUBG Game Data API. Match references are not the same as lifetime statistics.</p>
-          </div>
-        )}
-        <p className="footnote">Use the player's PUBG in-game name, not necessarily their console Gamertag. Demo values are not displayed as real statistics.</p>
+        {error && <p className="error">{error}</p>}
       </section>
 
-      <section className="feature-row">
-        <div><span>01</span><b>Player stats</b><small>K/D · wins · damage</small></div>
-        <div><span>02</span><b>Squad hub</b><small>Compare your team</small></div>
-        <div><span>03</span><b>Match insights</b><small>Recent match data</small></div>
-      </section>
-      <footer>DROPZONE <span>UNOFFICIAL COMMUNITY COMPANION · NOT AFFILIATED WITH KRAFTON</span></footer>
+      {player && (
+        <section className="dashboard">
+          <div className="player-heading">
+            <div>
+              <p className="eyebrow">PLAYER PROFILE</p>
+              <h2>{player.name}</h2>
+              <p className="muted">
+                {player.platform.toUpperCase()} · {player.accountId}
+              </p>
+            </div>
+            <div className="player-badge">VERIFIED DATA</div>
+          </div>
+
+          <div className="stats-grid">
+            <div className="stat-card">
+              <p>KILLS</p>
+              <strong>{player.totalKills}</strong>
+            </div>
+            <div className="stat-card">
+              <p>DAMAGE</p>
+              <strong>{Number(player.totalDamage).toLocaleString("en-US")}</strong>
+            </div>
+            <div className="stat-card">
+              <p>WINS</p>
+              <strong>{player.wins}</strong>
+            </div>
+            <div className="stat-card">
+              <p>AVG KILLS / MATCH</p>
+              <strong>
+                {player.analyzedMatches
+                  ? (player.totalKills / player.analyzedMatches).toFixed(1)
+                  : "0.0"}
+              </strong>
+            </div>
+          </div>
+
+          <div className="section-heading">
+            <h3>RECENT MATCHES</h3>
+            <span>{player.analyzedMatches} ANALYZED</span>
+          </div>
+
+          <div className="matches">
+            {player.matches?.map((match, index) => (
+              <div className="match-row" key={match.matchId}>
+                <div className="match-number">
+                  MATCH {String(index + 1).padStart(2, "0")}
+                </div>
+                <div>
+                  <strong>{match.kills} KILLS</strong>
+                  <p>{Math.round(match.damage)} DAMAGE</p>
+                </div>
+                <div>
+                  <strong>
+                    {match.winPlace === 1
+                      ? "WINNER"
+                      : `#${match.winPlace}`}
+                  </strong>
+                  <p>PLACEMENT</p>
+                </div>
+                <div>
+                  <strong>
+                    {Math.floor(match.timeSurvived / 60)} MIN
+                  </strong>
+                  <p>SURVIVED</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="footnote">
+            Statistics are based on the {player.analyzedMatches} most recent
+            matches successfully analyzed. Total match references: {player.matchCount}.
+          </p>
+        </section>
+      )}
+
+      <footer>
+        DROPZONE © 2026 · BUILT FOR THE BATTLEGROUND
+      </footer>
     </main>
   );
 }
